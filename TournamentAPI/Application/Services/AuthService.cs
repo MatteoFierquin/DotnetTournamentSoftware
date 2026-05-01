@@ -18,7 +18,8 @@ public class AuthService
 
     public async Task<AuthResponseDto> Login(string email, string password)
     {
-        var user = await _repo.GetByEmailAsync(email);
+        var identifier = email.Trim();
+        var user = await _repo.GetByEmailOrUsernameAsync(identifier);
 
         if (user == null || !BCrypt.Net.BCrypt.Verify(password, user.PasswordHash))
             throw new Exception("Invalid credentials");
@@ -36,13 +37,22 @@ public class AuthService
 
     public async Task<AuthResponseDto> Register(RegisterDto dto)
     {
-        if (await _repo.ExistsByEmailAsync(dto.Email))
+        var normalizedEmail = dto.Email.Trim();
+        var normalizedUsername = dto.Username.Trim();
+
+        if (string.Equals(normalizedEmail, normalizedUsername, StringComparison.OrdinalIgnoreCase))
+            throw new Exception("Le username doit etre different de l'email.");
+
+        if (await _repo.ExistsByEmailAsync(normalizedEmail))
             throw new Exception("L'email est déjà utilisé.");
+
+        if (await _repo.ExistsByUsernameAsync(normalizedUsername))
+            throw new Exception("Le username est déjà utilisé.");
 
         var user = new User
         {
-            Username = dto.Username,
-            Email = dto.Email,
+            Username = normalizedUsername,
+            Email = normalizedEmail,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
             Role = "User",
             CreatedAt = DateTime.UtcNow

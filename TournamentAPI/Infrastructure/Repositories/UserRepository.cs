@@ -16,12 +16,34 @@ public class UserRepository : IUserRepository
 
     public async Task<User?> GetByEmailAsync(string email)
     {
-        return await _context.Users.FirstOrDefaultAsync(u => u.Email == email);
+        var normalizedEmail = email.Trim().ToLower();
+        return await _context.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail);
+    }
+
+    public async Task<User?> GetByUsernameAsync(string username)
+    {
+        var normalizedUsername = username.Trim().ToLower();
+        return await _context.Users.FirstOrDefaultAsync(u => u.Username.ToLower() == normalizedUsername);
+    }
+
+    public async Task<User?> GetByEmailOrUsernameAsync(string identifier)
+    {
+        var normalizedIdentifier = identifier.Trim().ToLower();
+        return await _context.Users.FirstOrDefaultAsync(
+            u => u.Email.ToLower() == normalizedIdentifier || u.Username.ToLower() == normalizedIdentifier
+        );
     }
 
     public async Task<bool> ExistsByEmailAsync(string email)
     {
-        return await _context.Users.AnyAsync(u => u.Email == email);
+        var normalizedEmail = email.Trim().ToLower();
+        return await _context.Users.AnyAsync(u => u.Email.ToLower() == normalizedEmail);
+    }
+
+    public async Task<bool> ExistsByUsernameAsync(string username)
+    {
+        var normalizedUsername = username.Trim().ToLower();
+        return await _context.Users.AnyAsync(u => u.Username.ToLower() == normalizedUsername);
     }
 
     public async Task AddAsync(User user)

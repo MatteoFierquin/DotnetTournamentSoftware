@@ -16,12 +16,40 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - tournament-network
 
   adminer:
     image: adminer
     restart: always
     ports:
       - "8080:8080"
+    networks:
+      - tournament-network
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:5000
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=esportdb;Username=postgres;Password=postgres"
+      Jwt__Key: "your-secret-key-min-32-characters-long!!!!"
+    ports:
+      - "5000:5000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - tournament-network
 
 volumes:
   db-data:
+
+networks:
+  tournament-network:
+    driver: bridge
